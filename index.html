@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AG Criptoanálisis</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carga de Chart.js para gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.0/dist/chart.min.js"></script>
+    <style>
+        /* Estilos personalizados para la tipografía y el fondo */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        .card {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .summary-table th, .summary-table td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb; /* gray-200 */
+        }
+        .summary-table th {
+            background-color: #f3f4f6; /* gray-100 */
+            font-weight: 600;
+            color: #1f2937; /* gray-800 */
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <h1 class="text-4xl font-extrabold text-blue-800 mb-6 border-b-4 border-blue-400 pb-2 text-center">
+Criptoanálisis con Algoritmos Genéticos (AG)        </h1>
+
+        <!-- Controles y Parámetros -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            
+            <!-- Columna de Parámetros de Texto -->
+            <div class="lg:col-span-1 card bg-white p-6 rounded-xl space-y-4">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4">Mensajes y Alfabeto</h2>
+                
+                <label class="block">
+                    <span class="text-sm font-medium text-gray-600">Mensaje Objetivo (Target)</span>
+                    <input id="target-message" type="text" value="Jose Alfredo Martinez Cosio" 
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
+                    <p class="text-xs text-gray-400 mt-1">Ingrese cualquier texto (letras, números, espacios y símbolos). Longitud: <span id="target-length">27</span></p>
+                </label>
+                
+                <label class="block">
+                    <span class="text-sm font-medium text-gray-600">Mensaje Cifrado de Entrada (Fijo)</span>
+                    <textarea id="cipher-message" rows="2" readonly
+                           class="mt-1 block w-full rounded-md border-gray-300 bg-gray-100 shadow-inner p-3 text-sm resize-none"></textarea>
+                    <p class="text-xs text-gray-400 mt-1">Este mensaje se genera al iniciar.</p>
+                </label>
+                
+                <div class="border-t pt-4">
+                    <span class="text-sm font-medium text-gray-600">Carácteres Base:</span>
+                    <p class="text-xs text-gray-500 mt-1 break-words" id="alphabet-display"></p>
+                </div>
+            </div>
+
+            <!-- Columna de Parámetros del AG -->
+            <div class="lg:col-span-1 card bg-white p-6 rounded-xl space-y-4">
+                <h2 class="text-2xl font-semibold text-gray-700 mb-4">Parámetros del AG</h2>
+
+                <label class="block">
+                    <span class="text-sm font-medium text-gray-600">Número de Corridas por Exp.</span>
+                    <input id="num-runs" type="number" value="5" min="1"
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
+                </label>
+                
+                <label class="block">
+                    <span class="text-sm font-medium text-gray-600">Tamaño de Población (NIND)</span>
+                    <input id="pop-size" type="number" value="950" min="10" 
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
+                </label>
+
+                <label class="block">
+                    <span class="text-sm font-medium text-gray-600">Max. Generaciones (MAXGEN)</span>
+                    <input id="max-gen" type="number" value="1200" min="10" 
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
+                </label>
+
+                <label class="block">
+                    <span class="text-sm font-medium text-gray-600">Prob. de Cruce (ProbCruce)</span>
+                    <input id="crossover-rate" type="number" value="0.90" min="0" max="1" step="0.01" 
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
+                </label>
+
+                <label class="block">
+                    <span class="text-sm font-medium text-gray-600">Prob. de Mutación (ProbMutacion)</span>
+                    <input id="mutation-rate" type="number" value="0.010" min="0" max="1" step="0.001" 
+                           class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-3 border focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50">
+                </label>
+            </div>
+            
+            <!-- Columna de Ejecución -->
+            <div class="lg:col-span-1 card bg-white p-6 rounded-xl flex flex-col justify-between">
+                <div>
+                    <h2 class="text-2xl font-semibold text-gray-700 mb-4">Ejecución y Resultados</h2>
+                    <button id="run-button" onclick="runAnalysis()"
+                            class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition duration-200 shadow-lg hover:shadow-xl disabled:bg-gray-400">
+                        <span id="run-button-text">Iniciar Algoritmo Genético (Análisis)</span>
+                    </button>
+                    
+                    <div id="status-message" class="mt-4 p-3 rounded-md text-sm text-center font-medium bg-yellow-100 text-yellow-800 hidden">
+                        Generando mensaje cifrado...
+                    </div>
+
+                    <div id="results-summary" class="mt-6 space-y-2 text-gray-700 border-t pt-4 hidden">
+                        <p><span class="font-medium">Costo Final (Última Corrida):</span> <span id="final-cost" class="font-bold text-red-600"></span></p>
+                        <p><span class="font-medium">Gen. Convergencia (Última Corrida):</span> <span id="convergence-gen" class="font-bold text-green-600"></span></p>
+                        <p><span class="font-medium">Tiempo Transcurrido (Última Corrida):</span> <span id="elapsed-time" class="font-bold text-blue-600"></span></p>
+                    </div>
+                </div>
+                
+                <div id="final-solution-box" class="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                    <span class="block text-sm font-medium text-blue-700 mb-2">Solución Final (Última Corrida):</span>
+                    <p id="final-solution" class="text-xl font-mono break-words text-blue-900 font-bold">---</p>
+                </div>
+                
+                <!-- Sección para el resumen estadístico -->
+                <div id="statistical-summary" class="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200 hidden">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-2 border-b pb-1">Resumen Estadístico (N Corridas)</h3>
+                    <div id="summary-table-container">
+                        <!-- Table will be inserted here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráfico de Convergencia -->
+        <div class="card bg-white p-6 rounded-xl">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4">Gráfico de Convergencia del Algoritmo Genético</h2>
+            <div class="relative h-96">
+                <canvas id="convergenceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==============================================================================
+        // 1. CONFIGURACIÓN GLOBAL Y UTILERÍAS
+        // ==============================================================================
+        const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,;:!?¡¿'-\"()@#$%&*/+=<>[]{}"; // 96 símbolos
+        const MAX_ALPHABET_LENGTH = ALPHABET.length;
+        let originalMessage = "";
+        let cipherMessage = "";
+        let chartInstance = null;
+        let fixedCipherKey = ""; // La clave usada para cifrar el mensaje objetivo
+
+        document.getElementById('alphabet-display').textContent = ALPHABET;
+
+        /**
+         * Inicializa o recalcula el mensaje cifrado fijo.
+         * Se ejecuta al cargar la página y cada vez que el usuario cambia el TARGET.
+         */
+        function initializeCipherMessage() {
+            originalMessage = document.getElementById('target-message').value;
+            document.getElementById('target-message').value = originalMessage; // Normalizar
+            
+            if (originalMessage.length === 0) {
+                document.getElementById('target-length').textContent = '0 (Ingrese texto)';
+                return;
+            }
+
+            // 1. Generar la clave de cifrado única para este experimento
+            fixedCipherKey = generateCipherKey(ALPHABET);
+
+            // 2. Cifrar el mensaje objetivo para obtener la entrada fija del AG
+            cipherMessage = originalMessage.split('').map(char => {
+                const index = ALPHABET.indexOf(char);
+                return index !== -1 ? fixedCipherKey[index] : char; // Mantener caracteres fuera del alfabeto si los hay
+            }).join('');
+            
+            // 3. Actualizar la interfaz
+            document.getElementById('target-length').textContent = originalMessage.length;
+            document.getElementById('cipher-message').value = cipherMessage;
+        }
+
+        /** Genera una clave de sustitución (permutación) aleatoria. */
+        function generateCipherKey(alphabet) {
+            let keyList = alphabet.split('');
+            // Fisher-Yates shuffle
+            for (let i = keyList.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [keyList[i], keyList[j]] = [keyList[j], keyList[i]];
+            }
+            return keyList.join('');
+        }
+
+        /** Genera una clave aleatoria (cromosoma) para la población del AG. */
+        function createRandomKey() {
+            return generateCipherKey(ALPHABET);
+        }
+
+        // Inicializar al cargar la página y al cambiar el objetivo
+        window.onload = initializeCipherMessage;
+        document.getElementById('target-message').addEventListener('input', initializeCipherMessage);
+
+        /** Calcula la media y desviación estándar de un arreglo de números. */
+        function calculateStatistics(data) {
+            if (data.length === 0) return { mean: 0, std: 0 };
+
+            const sum = data.reduce((a, b) => a + b, 0);
+            const mean = sum / data.length;
+            
+            const squaredDifferences = data.map(n => Math.pow(n - mean, 2));
+            const variance = squaredDifferences.reduce((a, b) => a + b, 0) / data.length;
+            const std = Math.sqrt(variance);
+
+            return { mean, std };
+        }
+
+        /** Muestra la tabla de resumen estadístico. */
+        function displayStatisticalSummary(meanGen, stdGen, meanTime, stdTime, runs) {
+            const container = document.getElementById('summary-table-container');
+            
+            let tableHTML = `
+                <table class="summary-table w-full text-sm">
+                    <thead>
+                        <tr>
+                            <th>Métrica</th>
+                            <th>Media (Media)</th>
+                            <th>Desviación Estándar (Std)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Gen. Convergencia (N=${runs})</td>
+                            <td>${meanGen.toFixed(2)}</td>
+                            <td>${stdGen.toFixed(2)}</td>
+                        </tr>
+                        <tr>
+                            <td>Tiempo (s) (N=${runs})</td>
+                            <td>${meanTime.toFixed(2)}</td>
+                            <td>${stdTime.toFixed(2)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+
+            container.innerHTML = tableHTML;
+            document.getElementById('statistical-summary').classList.remove('hidden');
+        }
+
+        // ==============================================================================
+        // 2. LÓGICA DEL ALGORITMO GENÉTICO (AG)
+        // ==============================================================================
+
+        /** Descifra un mensaje usando la clave (key -> alphabet). */
+        function decryptMessage(cipher, alphabet, key) {
+            let mapping = {};
+            for (let i = 0; i < alphabet.length; i++) {
+                mapping[key[i]] = alphabet[i];
+            }
+            return cipher.split('').map(char => mapping[char] || char).join('');
+        }
+
+        /**
+         * Función de Costo: fodecodificadorauto (ObjV)
+         * Calcula el COSTO mediante la suma de la diferencia absoluta entre 
+         * los caracteres del mensaje descifrado y el objetivo.
+         */
+        function fodecodificadorauto(key, cipher, target) {
+            const decryptedMessage = decryptMessage(cipher, ALPHABET, key);
+            let cost = 0.0;
+            
+            for (let i = 0; i < target.length; i++) {
+                const targetChar = target[i];
+                const decryptedChar = decryptedMessage[i] || ' '; // Manejo de longitud
+
+                const targetVal = ALPHABET.indexOf(targetChar);
+                const decryptedVal = ALPHABET.indexOf(decryptedChar);
+                
+                if (targetVal !== -1 && decryptedVal !== -1) {
+                    // Suma de la diferencia absoluta: sum(abs(Solucion - Chrom)')'
+                    cost += Math.abs(targetVal - decryptedVal);
+                } else {
+                    // Penalización si el carácter no está en el alfabeto (aunque el input ya está sanitizado)
+                    cost += MAX_ALPHABET_LENGTH; 
+                }
+            }
+            return cost;
+        }
+
+        /** Selección de Torneo (Minimización de Costo). */
+        function tournamentSelection(population, costs, k = 5) {
+            let bestIndex = -1;
+            let minCost = Infinity;
+
+            for (let i = 0; i < k; i++) {
+                const randomIndex = Math.floor(Math.random() * population.length);
+                if (costs[randomIndex] < minCost) {
+                    minCost = costs[randomIndex];
+                    bestIndex = randomIndex;
+                }
+            }
+            return population[bestIndex];
+        }
+
+        /** Cruce de Posición Ordenada (OX) para permutaciones. */
+        function crossoverOrdered(parent1, parent2) {
+            const length = parent1.length;
+            const cutPoints = Array(length).fill().map((_, i) => i);
+            cutPoints.sort(() => Math.random() - 0.5); // Randomize and sort
+            
+            const startPoint = Math.min(cutPoints[0], cutPoints[1]);
+            const endPoint = Math.max(cutPoints[0], cutPoints[1]);
+            
+            function generateChild(p1, p2) {
+                let child = Array(length).fill('');
+                // 1. Copiar segmento del padre 1
+                for (let i = startPoint; i < endPoint; i++) {
+                    child[i] = p1[i];
+                }
+                
+                // 2. Llenar el resto con símbolos del padre 2, manteniendo el orden
+                let p2Index = endPoint;
+                for (let i = 0; i < length; i++) {
+                    if (child[i] === '') {
+                        while (child.includes(p2[p2Index % length])) {
+                            p2Index++;
+                        }
+                        child[i] = p2[p2Index % length];
+                        p2Index++;
+                    }
+                }
+                return child.join('');
+            }
+            
+            const child1 = generateChild(parent1, parent2);
+            const child2 = generateChild(parent2, parent1);
+            return [child1, child2];
+        }
+
+
+        /** Mutación de Intercambio (Swap Mutation). */
+        function mutateSwap(key) {
+            let keyList = key.split('');
+            if (keyList.length < 2) return key;
+
+            const idx1 = Math.floor(Math.random() * keyList.length);
+            let idx2 = Math.floor(Math.random() * keyList.length);
+            while (idx1 === idx2) {
+                idx2 = Math.floor(Math.random() * keyList.length);
+            }
+
+            [keyList[idx1], keyList[idx2]] = [keyList[idx2], keyList[idx1]];
+            return keyList.join('');
+        }
+
+        /** * Ejecuta el Algoritmo Genético principal. 
+         * Retorna: { costs, genConverge, solution, time, costoFinal }
+         */
+        function runGeneticAlgorithm(crossoverRate, mutationRate, maxGen, popSize, cipher, target) {
+            const startTime = performance.now();
+            let bestCost = Infinity;
+            let bestKey = createRandomKey();
+            let convergenceGen = NaN;
+            
+            let population = Array.from({ length: popSize }, createRandomKey);
+            let convergenceCosts = [];
+
+            for (let generation = 1; generation <= maxGen; generation++) {
+                // 1. Evaluación y Cálculo de Costo (ObjV)
+                const costs = population.map(key => fodecodificadorauto(key, cipher, target));
+                const currentBestCost = Math.min(...costs);
+                const bestIndex = costs.indexOf(currentBestCost);
+                
+                // 2. Detección de Convergencia
+                if (currentBestCost === 0 && isNaN(convergenceGen)) {
+                    convergenceGen = generation;
+                }
+
+                // 3. Actualización del Mejor Individuo (Elitismo)
+                if (currentBestCost < bestCost) {
+                    bestCost = currentBestCost;
+                    bestKey = population[bestIndex];
+                }
+                
+                // 4. Registrar el Mejor Costo
+                convergenceCosts.push(bestCost);
+                
+                // --- Generación de la Nueva Población ---
+                let newPopulation = [bestKey]; // Elitismo
+
+                // GGAP = 0.9 (90% de reemplazo)
+                let numChildren = Math.floor(popSize * 0.9);
+                if (numChildren % 2 !== 0) numChildren++; // Asegurar par para cruce
+
+                while (newPopulation.length < popSize) {
+                    
+                    // c. Selección (Torneo)
+                    const parent1Key = tournamentSelection(population, costs);
+                    const parent2Key = tournamentSelection(population, costs);
+
+                    let child1Key, child2Key;
+
+                    // d. Cruce (usando prob_cruce)
+                    if (Math.random() < crossoverRate) {
+                        [child1Key, child2Key] = crossoverOrdered(parent1Key, parent2Key);
+                    } else {
+                        child1Key = parent1Key;
+                        child2Key = parent2Key;
+                    }
+                    
+                    // e. Mutación (usando prob_mutacion)
+                    if (Math.random() < mutationRate) {
+                        child1Key = mutateSwap(child1Key);
+                    }
+                    if (Math.random() < mutationRate) {
+                        child2Key = mutateSwap(child2Key);
+                    }
+
+                    // f. Añadir a la nueva población
+                    newPopulation.push(child1Key);
+                    if (newPopulation.length < popSize) {
+                        newPopulation.push(child2Key);
+                    }
+                }
+                
+                // Reemplazo de Generación
+                population = newPopulation.slice(0, popSize);
+            }
+
+            const endTime = performance.now();
+            const elapsedTime = (endTime - startTime) / 1000;
+            
+            const finalSolution = decryptMessage(cipher, ALPHABET, bestKey);
+            
+            // Retorna un objeto con los resultados de una sola corrida
+            return { 
+                costs: convergenceCosts, 
+                genConverge: isNaN(convergenceGen) ? maxGen : convergenceGen, 
+                solution: finalSolution, 
+                costoFinal: bestCost,
+                time: elapsedTime 
+            };
+        }
+
+        // ==============================================================================
+        // 3. CONTROL DE INTERFAZ Y ANÁLISIS MULTICORRIDA
+        // ==============================================================================
+
+        function updateChart(costs) {
+            const ctx = document.getElementById('convergenceChart').getContext('2d');
+            
+            // Aplicar log10, manejando costos de 0
+            const logCosts = costs.map(cost => cost > 0 ? Math.log10(cost) : 0);
+            
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array.from({ length: logCosts.length }, (_, i) => i + 1),
+                    datasets: [{
+                        label: 'Mejor Costo (log10)',
+                        data: logCosts,
+                        borderColor: 'rgb(59, 130, 246)', // Tailwind blue-500
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Costo Mínimo (log10)'
+                            },
+                            min: 0,
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Generación'
+                            },
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    }
+                }
+            });
+        }
+
+        async function runAnalysis() {
+            const runButton = document.getElementById('run-button');
+            const statusMessage = document.getElementById('status-message');
+
+            // 1. Recoger Parámetros
+            const targetMessage = document.getElementById('target-message').value;
+            const popSize = parseInt(document.getElementById('pop-size').value);
+            const maxGen = parseInt(document.getElementById('max-gen').value);
+            const crossoverRate = parseFloat(document.getElementById('crossover-rate').value);
+            const mutationRate = parseFloat(document.getElementById('mutation-rate').value);
+            const numRuns = parseInt(document.getElementById('num-runs').value);
+
+            if (targetMessage.length === 0) {
+                statusMessage.textContent = 'ERROR: El Mensaje Objetivo no puede estar vacío.';
+                statusMessage.classList.remove('bg-yellow-100', 'text-yellow-800');
+                statusMessage.classList.add('bg-red-100', 'text-red-800', 'block');
+                return;
+            }
+
+            // 2. Preparar UI para la Ejecución
+            runButton.disabled = true;
+            statusMessage.classList.remove('bg-red-100', 'text-red-800', 'hidden', 'bg-green-100', 'text-green-800');
+            statusMessage.classList.add('bg-yellow-100', 'text-yellow-800', 'block');
+            document.getElementById('results-summary').classList.add('hidden');
+            document.getElementById('statistical-summary').classList.add('hidden');
+            document.getElementById('final-solution').textContent = '---';
+
+            let allResults = [];
+            let lastRunResults = null;
+
+            // 3. Ejecutar Múltiples Corridas
+            for (let i = 1; i <= numRuns; i++) {
+                document.getElementById('run-button-text').textContent = `Ejecutando Corrida ${i}/${numRuns}...`;
+                statusMessage.textContent = `Calculando Algoritmo Genético (Corrida ${i}/${numRuns})...`;
+                
+                // Pequeño retardo para que la UI se actualice y no se congele
+                await new Promise(resolve => setTimeout(resolve, 10));
+
+                const results = runGeneticAlgorithm(
+                    crossoverRate, mutationRate, maxGen, popSize, cipherMessage, targetMessage
+                );
+                
+                // Recopilar resultados para el análisis estadístico
+                allResults.push(results);
+                lastRunResults = results;
+            }
+
+            // 4. Mostrar Resultados de la ÚLTIMA Corrida (para el gráfico y el resultado directo)
+            if (lastRunResults) {
+                // Resumen de texto (Última Corrida)
+                document.getElementById('final-cost').textContent = lastRunResults.costoFinal.toFixed(2);
+                document.getElementById('convergence-gen').textContent = lastRunResults.costoFinal === 0 
+                    ? `Gen ${lastRunResults.genConverge}` 
+                    : 'No convergió a Costo 0';
+                document.getElementById('elapsed-time').textContent = `${lastRunResults.time.toFixed(2)} s`;
+                document.getElementById('final-solution').textContent = lastRunResults.solution;
+                document.getElementById('results-summary').classList.remove('hidden');
+
+                // Gráfico
+                updateChart(lastRunResults.costs);
+            }
+
+
+            // 5. Análisis Estadístico (Media y Std)
+            const convergedGens = allResults
+                .filter(r => r.costoFinal === 0)
+                .map(r => r.genConverge);
+            
+            const allTimes = allResults.map(r => r.time);
+            
+            const { mean: meanGen, std: stdGen } = calculateStatistics(convergedGens);
+            const { mean: meanTime, std: stdTime } = calculateStatistics(allTimes);
+            
+            // 6. Mostrar el Resumen Estadístico
+            displayStatisticalSummary(meanGen, stdGen, meanTime, stdTime, allResults.length);
+
+
+            // 7. Restablecer UI
+            runButton.disabled = false;
+            document.getElementById('run-button-text').textContent = 'Iniciar Algoritmo Genético (Análisis)';
+            statusMessage.textContent = `¡Análisis completado! ${allResults.length} corridas ejecutadas.`;
+            statusMessage.classList.remove('bg-yellow-100', 'text-yellow-800');
+            statusMessage.classList.add('bg-green-100', 'text-green-800');
+        }
+
+    </script>
+</body>
+</html>
